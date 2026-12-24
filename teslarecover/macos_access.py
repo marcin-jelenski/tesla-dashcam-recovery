@@ -74,8 +74,16 @@ def _send_device(device, socket_path, uid):
                 'teslacam': bool(mount and os.path.isdir(os.path.join(mount, 'TeslaCam'))),
                 'label': info.get('VolumeName', device), 'fs': info.get('FilesystemType'),
                 'size': info.get('TotalSize', 0)}
-    subprocess.run(['/usr/sbin/diskutil', 'unmount', info['DeviceNode']],
-                   check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=30)
+    unmount = subprocess.run(
+        ['/usr/sbin/diskutil', 'unmount', info['DeviceNode']],
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=30, check=False,
+    )
+    if unmount.returncode != 0:
+        unmount_msg = f"{unmount.stdout or ''} {unmount.stderr or ''}".lower()
+        if 'already unmounted' not in unmount_msg and 'not mounted' not in unmount_msg:
+            raise subprocess.CalledProcessError(
+                unmount.returncode, unmount.args, output=unmount.stdout, stderr=unmount.stderr
+            )
     fd = None
     transferred = False
     try:

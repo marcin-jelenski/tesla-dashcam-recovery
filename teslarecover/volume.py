@@ -141,7 +141,14 @@ class Volume:
             return []
         if no_fat_chain:
             # exFAT files flagged NoFatChain are contiguous and have no FAT entries.
-            return list(range(first, first + -(-length // self.cluster_size)))
+            if not length or length <= 0 or self.cluster_size <= 0:
+                return []
+            count = -(-length // self.cluster_size)
+            max_end = self.cluster_count + 2
+            if first >= max_end:
+                return []
+            end = min(first + count, max_end)
+            return list(range(first, end))
         clusters = []
         cluster = first
         while 2 <= cluster < END_OF_CHAIN and cluster < len(self.fat) and len(clusters) <= self.cluster_count:
